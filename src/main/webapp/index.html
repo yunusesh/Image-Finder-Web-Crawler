@@ -1,0 +1,85 @@
+<html>
+<head>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+<div class="content">
+    <h1>Image Web Crawler</h1>
+    <h2>Enter a URL, a limit for images and a limit for pages. </h2>
+    <h2>The crawler will run 5 threads to retrieve images from that URL and its sub-pages. </h2>
+    <h2>Recommended to test: 200 pages and 200 images.</h2>
+    <div class="input">
+        <form>
+            <input type="text" name="url" placeholder="URL">
+        </form>
+        <input type="number" name="maxImages" placeholder="Max Images">
+        <input type="number" name="maxPages" placeholder="Max Pages">
+        <button type="button">Crawl For Images</button>
+    </div>
+    <div class="output">
+        <ul class="results">
+
+        </ul>
+    </div>
+</div>
+<script>
+    var resultList = document.querySelector('ul.results');
+    var urlInput = document.querySelector('input[name=url]');
+    var maxPages = document.querySelector('input[name=maxPages]');
+    var maxImages = document.querySelector('input[name=maxImages]');
+
+    apiCallBack = function (xhr, callback) {
+        if (xhr.readyState == XMLHttpRequest.DONE) {
+            if (xhr.status != 200) {
+                let message = xhr.status + ":" + xhr.statusText + ":"
+                    + xhr.responseText;
+                alert(message);
+                throw 'API call returned bad code: ' + xhr.status;
+            }
+            let response = xhr.responseText ? JSON.parse(xhr.responseText)
+                : null;
+            if (callback) {
+                callback(response);
+            }
+        }
+    }
+
+    updateList = function (response) {
+        resultList.innerHTML = '';
+        response = [...new Set(response)];
+        response.forEach(url => {
+            const img = document.createElement('img');
+            img.width = 200;
+            img.src = url;
+
+            img.onload = () => {
+                resultList.appendChild(img);
+            };
+
+            img.onerror = () => {
+                console.warn('Skipping invalid image:', url);
+            };
+        });
+    }
+
+    makeApiCall = function (url, method, obj, callback) {
+        let xhr = new XMLHttpRequest();
+        xhr.open(method, url);
+        xhr.onreadystatechange = apiCallBack.bind(null, xhr, callback);
+        xhr.send(obj ? obj instanceof FormData || obj.constructor == String ? obj : JSON.stringify(obj) : null);
+    }
+
+    document.querySelector('button').addEventListener("click", function (event) {
+        event.preventDefault();
+        makeApiCall(`/main?url=${urlInput.value}&maxImages=${parseInt(maxImages.value)}&maxPages=${parseInt(maxPages.value)}`, 'POST', null, updateList);
+    });
+
+    document.querySelector('.results').addEventListener('click', (e) => {
+        if (e.target.tagName === 'IMG') {
+            window.open(e.target.src, '_blank').focus();
+        }
+    });
+</script>
+</body>
+
+</html>
